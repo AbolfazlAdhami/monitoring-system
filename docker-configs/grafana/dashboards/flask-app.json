@@ -1,0 +1,100 @@
+{
+  "id": null,
+  "title": "Flask App - Custom Metrics",
+  "tags": ["flask", "custom-metrics"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "10s",
+  "templating": {
+    "list": [
+      {
+        "type": "query",
+        "name": "instance",
+        "datasource": "Prometheus",
+        "query": "label_values(alerts_total, instance)",
+        "includeAll": true,
+        "multi": false,
+        "refresh": 1,
+        "label": "Instance"
+      },
+      {
+        "type": "query",
+        "name": "severity",
+        "datasource": "Prometheus",
+        "query": "label_values(alerts_total, severity)",
+        "includeAll": true,
+        "multi": false,
+        "refresh": 1,
+        "label": "Severity"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Total Alerts Received",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(alerts_total) by (severity)",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "gridPos": {"x": 0, "y": 0, "w": 4, "h": 4}
+    },
+    {
+      "type": "stat",
+      "title": "Critical Alerts",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "alerts_critical_total",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "gridPos": {"x": 4, "y": 0, "w": 4, "h": 4}
+    },
+    {
+      "type": "stat",
+      "title": "Warning Alerts",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "alerts_warning_total",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "gridPos": {"x": 8, "y": 0, "w": 4, "h": 4}
+    },
+    {
+      "type": "graph",
+      "title": "Alerts Over Time (by severity)",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "sum(rate(alerts_total[$__range])) by (severity)",
+          "refId": "A",
+          "legendFormat": "{{ severity }}"
+        }
+      ],
+      "gridPos": {"x": 0, "y": 4, "w": 12, "h": 7}
+    },
+    {
+      "type": "graph",
+      "title": "Webhook Alert Count Rate",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "rate(alerts_total[5m])",
+          "refId": "A",
+          "legendFormat": "{{ severity }} on {{ instance }}"
+        }
+      ],
+      "gridPos": {"x": 12, "y": 4, "w": 12, "h": 7}
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+version: "3.8"
+
+services:
+  # ================================================================
+  # VM1 - Prometheus (retention 1 week = 168h)
+  # ================================================================
+  prometheus:
+    image: prom/prometheus:v2.53.3
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker-configs/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker-configs/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
+      - prometheus-data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=168h'
+      - '--web.listen-address=0.0.0.0:9090'
+      - '--web.enable-lifecycle'
+    restart: unless-stopped
+    networks:
+      - monitor-net
+
+  # ================================================================
+  # VM1 - Alertmanager
+  #   critical  -> Flask webhook (http://flask:5000/webhook)
+  #   warning   -> email (SMTP)
+  # ================================================================
+  alertmanager:
+    image: prom/alertmanager:v0.26.0
+    container_name: alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./docker-configs/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager-data:/etc/alertmanager/data
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/etc/alertmanager/data'
+      - '--web.listen-address=0.0.0.0:9093'
+    restart: unless-stopped
+    networks:
+      - monitor-net
+
+  # ================================================================
+  # VM1 - Blackbox Exporter
+  #   icmp   -> ping containers
+  #   http_2xx -> Flask /health
+  # ================================================================
+  blackbox-exporter:
+    image: prom/blackbox-exporter:v0.25.0
+    container_name: blackbox-exporter
+    ports:
+      - "9115:9115"
+    volumes:
+      - ./docker-configs/blackbox.yml:/etc/blackbox_exporter/blackbox.yml:ro
+    command:
+      - '--config.file=/etc/blackbox_exporter/blackbox.yml'
+    cap_add:
+      - NET_RAW
+    restart: unless-stopped
+    networks:
+      - monitor-net
+
+  # ================================================================
+  # VM1/VM2/VM3 - Node Exporter (represents all nodes)
+  # ================================================================
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: node-exporter
+    ports:
+      - "9100:9100"
+    pid: host
+    restart: unless-stopped
+    networks:
+      - monitor-net
+
+  # ================================================================
+  # VM3 - Flask Webhook Receiver
+  #   Basic auth on /metrics: abolfazl / abollfazl123
+  # ================================================================
+  flask:
+    build:
+      context: .
+      dockerfile: Dockerfile.flask
+    container_name: flask
+    ports:
+      - "5000:5000"
+    environment:
+      - METRICS_USER=abolfazl
+      - METRICS_PASS=abollfazl123
+      - ALERTS_FILE=/var/log/flask_monitor/alerts.log
+    volumes:
+      - flask-logs:/var/log/flask_monitor
+    restart: unless-stopped
+    networks:
+      - monitor-net
+
+  # ================================================================
+  # VM2 - Grafana
+  #   Admin: abolfazl / abollfazl123
+  #   Auto-provisions Prometheus datasource + dashboards
+  # ================================================================
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=abolfazl
+      - GF_SECURITY_ADMIN_PASSWORD=abollfazl123
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+    volumes:
+      - ./docker-configs/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./docker-configs/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    restart: unless-stopped
+    networks:
+      - monitor-net
+
+volumes:
+  prometheus-data:
+  alertmanager-data:
+  flask-logs:
+  grafana-data:
+
+networks:
+  monitor-net:
+    driver: bridge

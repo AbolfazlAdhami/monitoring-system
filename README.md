@@ -11,11 +11,63 @@ Grafana + Alertmanager + a custom Flask webhook receiver**.
 | VM2 | Grafana | node-exporter |
 | VM3 | Flask Webhook Receiver | node-exporter, Flask app |
 
-Replace `REPLACE_WITH_VMx_IP` in every `setup_vmX.sh` and config file before deploying.
+---
+
+## 🐳 Option 1: Local test with Docker Compose (recommended for macOS)
+
+If you don't have 3 VMs handy, run the whole stack locally with Docker:
+
+```bash
+cd /Users/abolfazl/monitoring-system
+docker compose up -d --build
+```
+
+### Services & credentials
+
+| Service | URL | Credentials |
+|---------|-----|-------------|
+| Prometheus | `http://localhost:9090` | — |
+| Alertmanager | `http://localhost:9093` | — |
+| Grafana | `http://localhost:3000` | `abolfazl` / `abollfazl123` |
+| Flask `/health` | `http://localhost:5000/health` | — |
+| Flask `/metrics` | `http://localhost:5000/metrics` | `abolfazl` / `abollfazl123` |
+| Flask `/webhook` | `http://localhost:5000/webhook` | POST JSON |
+| Blackbox exporter | `http://localhost:9115` | — |
+
+### Quick verification
+
+```bash
+# All containers running
+docker compose ps
+
+# Prometheus healthy
+curl -s http://localhost:9090/-/healthy
+
+# Flask health
+curl -s http://localhost:5000/health
+
+# Flask metrics (basic auth)
+curl -s -u abolfazl:abollfazl123 http://localhost:5000/metrics | grep alerts_
+
+# Send a test alert to the webhook
+curl -s -X POST http://localhost:5000/webhook \
+  -H 'Content-Type: application/json' \
+  -d '{"status":"firing","alerts":[{"labels":{"alertname":"TestAlert","severity":"critical","instance":"test"}}]}'
+
+# View saved alerts
+docker compose logs flask
+```
+
+Stop the stack:
+```bash
+docker compose down
+```
 
 ---
 
-## Deployment order
+## 🖥️ Option 2: Deploy on 3 Ubuntu VMs (production)
+
+Replace `REPLACE_WITH_VMx_IP` in every `setup_vmX.sh` and config file before deploying.
 
 ### VM1 — Prometheus + Alertmanager
 ```bash
@@ -23,7 +75,7 @@ chmod +x setup_vm1.sh
 sudo ./setup_vm1.sh
 ```
 Services:
-- Prometheus:  `:9090`  (retention 1 week via `--storage.tsdb.retention.time=168h`)
+- Prometheus: `:9090` (retention 1 week via `--storage.tsdb.retention.time=168h`)
 - Alertmanager: `:9093`
 - node-exporter: `:9100`
 - blackbox-exporter: `:9115`
@@ -38,7 +90,6 @@ sudo ./setup_vm2.sh
   - `vm2/provisioning/datasources/prometheus.yml` → Prometheus data source
   - `vm2/provisioning/dashboards/dashboard.yml` → dashboard provider
   - Dashboards copied from `vm2/dashboards/` (node-exporter uses prebuilt dashboard ID 1860)
-
 
 ### VM3 — Flask Webhook Receiver
 ```bash
@@ -56,7 +107,54 @@ curl -u monitor:changeme http://<VM3_IP>:5000/metrics
 
 ---
 
-## Key design decisions
+## 🔑 Credentials used in this project
+
+- **Flask `/metrics` Basic Auth**: `abolfazl` / `abollfazl123` (set via `METRICS_USER` / `METRICS_PASS`)
+- **Grafana admin**: `abolfazl` / `abollfazl123`
+
+---
+
+## 🗂️ File structure
+
+```
+.
+├── docker-compose.yml              # Local Docker Compose stack
+├── Dockerfile.flask                # Flask app container image
+├── docker-configs/                 # Docker configs for Prometheus, Alertmanager, Blackbox, Grafana
+│   ├── prometheus.yml
+│   ├── alertmanager.yml
+│   ├── blackbox.yml
+│   ├── alert_rules.yml
+│   └── grafana/
+│       ├── provisioning/datasources/prometheus.yml
+│       ├── provisioning/dashboards/dashboard.yml
+│       └── dashboards/
+│           ├── flask-app.json
+│           └── blackbox-exporter.json
+├── vm1/                            # VM1: Prometheus + Alertmanager
+│   ├── setup_vm1.sh
+│   ├── prometheus.yml
+│   ├── alertmanager.yml
+│   ├── blackbox.yml
+│   └── alert_rules.yml
+├── vm2/                            # VM2: Grafana
+│   ├── setup_vm2.sh
+│   ├── dashboards/
+│   └── provisioning/
+├── vm3/                            # VM3: Flask Webhook Receiver
+│   ├── setup_vm3.sh
+│   ├── app.py
+│   ├── flask.service
+│   └── requirements.txt
+├── testing/
+│   └── test_stress_ng.md           # stress-ng → memory alert → webhook test guide
+├── .gitignore
+└── README.md
+```
+
+---
+
+## 🔑 Key design decisions
 
 1. **Flask webhook (`/webhook`)** — accepts Alertmanager JSON, enriches each alert
    with `received_at` and `alertmanager_status`, appends one JSON line per alert
@@ -67,12 +165,14 @@ curl -u monitor:changeme http://<VM3_IP>:5000/metrics
 3. **`/metrics`** — exposed by `prometheus_client`, protected with HTTP Basic
    Auth (configurable via `METRICS_USER` / `METRICS_PASS` env vars).
 4. **Alert routing** — `critical` → Flask webhook; `warning` → email (SMTP).
-5. **Prometheus scrape jobs** — node-exporters on all VMs, Flask `/metrics`,
-   blackbox ICMP for all VMs, blackbox HTTP for Flask `/health`.
+5. **Prometheus scrape jobs** — node-exporters, Flask `/metrics` (with basic auth),
+   blackbox ICMP for all targets, blackbox HTTP for Flask `/health`.
+6. **Grafana provisioning** — datasource and dashboards auto-imported via
+   `/etc/grafana/provisioning/` on container startup.
 
 ---
 
-## Testing (stress-ng)
+## 🧪 Testing (stress-ng)
 
 See `testing/test_stress_ng.md`. Summary:
 
@@ -86,9 +186,8 @@ and lands in Flask's `alerts.log` with `severity="critical"`.
 
 ---
 
-## Bonus ideas (implemented where practical)
+## 🎁 Bonus ideas (implemented where practical)
 
-- HTTP Basic Auth on Flask `/metrics` — ✅ (see `app.py` + `flask.service` env)
-- Basic Auth for Prometheus / blackbox-exporter — add `--web.basic-auth` / config
-  `basic_auth` in scrape configs
+- HTTP Basic Auth on Flask `/metrics` — ✅ (see `app.py` + `Dockerfile.flask` env)
+- Basic Auth for Prometheus scrape of Flask — ✅ (`basic_auth` in `prometheus.yml`)
 - Grafana alerts / geo map — configure in Grafana UI (data source = Prometheus)

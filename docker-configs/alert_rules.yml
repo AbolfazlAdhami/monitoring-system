@@ -1,0 +1,77 @@
+groups:
+  - name: node_resource_alerts
+    rules:
+      # ---- Memory ----
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 80
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Memory usage is above 80% on {{ $labels.instance }}"
+
+      - alert: CriticalMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 95
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical memory usage on {{ $labels.instance }}"
+          description: "Memory usage is above 95% on {{ $labels.instance }}"
+
+      # ---- CPU ----
+      - alert: HighCpuUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+
+      - alert: CriticalCpuUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 95
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical CPU usage on {{ $labels.instance }}"
+
+      # ---- Disk ----
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 < 10
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Disk space critically low on {{ $labels.instance }}"
+
+  - name: prober_alerts
+    rules:
+      # VM / container ICMP ping
+      - alert: TargetPingDown
+        expr: probe_success{job="blackbox-icmp", module="icmp"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} is not responding to ICMP ping"
+
+      # Flask /health HTTP probe
+      - alert: FlaskHealthDown
+        expr: probe_success{job="blackbox-http", module="http_2xx"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Flask /health endpoint is DOWN"
+          description: "HTTP probe to {{ $labels.instance }} failed"
+
+      - alert: FlaskHttpLatencyHigh
+        expr: probe_duration_seconds{job="blackbox-http", module="http_2xx"} > 2
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Flask /health HTTP latency is high"
+          description: "Probe duration is {{ $value }}s (> 2s)"
