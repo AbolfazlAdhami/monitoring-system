@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+venv/
+.env
+.venv
+
+# System
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+*.swo
+
+# Deployment artifacts
+*.tar.gz
+/node_exporter*/
+/prometheus*/
+/alertmanager*/
+/blackbox_exporter*/
+
+# Local secrets / overrides
+*.env.local

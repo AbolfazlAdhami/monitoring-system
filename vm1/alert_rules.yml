@@ -1,0 +1,100 @@
+groups:
+  # ================================================================
+  #  NODE / RESOURCE METRICS ALERTS  (VM1, VM2, VM3)
+  # ================================================================
+  - name: node_resource_alerts
+    rules:
+      # ---- Memory ----
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 80
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Memory usage is above 80% on {{ $labels.instance }} (current: {{ $value | humanize }}%)"
+          runbook: "https://wiki.example.com/runbooks/high-memory"
+
+      - alert: CriticalMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 95
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical memory usage on {{ $labels.instance }}"
+          description: "Memory usage is above 95% on {{ $labels.instance }} (current: {{ $value | humanize }}%)"
+          runbook: "https://wiki.example.com/runbooks/critical-memory"
+
+      # ---- CPU ----
+      - alert: HighCpuUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU usage is above 85% on {{ $labels.instance }} (current: {{ $value | humanize }}%)"
+
+      - alert: CriticalCpuUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 95
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Critical CPU usage on {{ $labels.instance }}"
+          description: "CPU usage is above 95% on {{ $labels.instance }} (current: {{ $value | humanize }}%)"
+
+      # ---- Disk ----
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 < 10
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Disk space critically low on {{ $labels.instance }}"
+          description: "Less than 10% disk space remaining on {{ $labels.instance }}"
+
+      # ---- Load ----
+      - alert: HighLoadAverage
+        expr: node_load1 / node_cpu_seconds_total > 4
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High load average on {{ $labels.instance }}"
+          description: "1-minute load average is high relative to CPU count on {{ $labels.instance }}"
+
+  # ================================================================
+  #  PROBER / BLACKBOX METRICS ALERTS
+  # ================================================================
+  - name: prober_alerts
+    rules:
+      # ---- VM ICMP ping ----
+      - alert: VmPingDown
+        expr: probe_success{job="blackbox-icmp", module="icmp"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "VM {{ $labels.instance }} is not responding to ICMP ping"
+          description: "Probe success is 0 for {{ $labels.instance }} (ICMP)"
+
+      # ---- Flask /health HTTP probe ----
+      - alert: FlaskHealthDown
+        expr: probe_success{job="blackbox-http", module="http_2xx"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Flask /health endpoint is DOWN"
+          description: "HTTP probe to {{ $labels.instance }} failed (HTTP 2xx probe)"
+          runbook: "Check Flask service on VM3: systemctl status flask"
+
+      - alert: FlaskHttpLatencyHigh
+        expr: probe_duration_seconds{job="blackbox-http", module="http_2xx"} > 2
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Flask /health HTTP latency is high"
+          description: "Probe duration is {{ $value }}s (> 2s) for {{ $labels.instance }}"

@@ -1,0 +1,21 @@
+modules:
+  # HTTP 2xx probe - used for Flask /health
+  http_2xx:
+    prober: http
+    timeout: 5s
+    http:
+      preferred_ip_protocol: ip4
+      method: GET
+      headers:
+        Host: 'VM3'
+      # basic auth for the target if needed (bonus):
+      # basic_auth:
+      #   username: 'monitor'
+      #   password: 'changeme'
+
+  # ICMP ping probe - used for all VMs
+  icmp:
+    prober: icmp
+    timeout: 5s
+    icmp:
+      preferred_ip_protocol: ip4

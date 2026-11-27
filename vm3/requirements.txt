@@ -1,0 +1,4 @@
+flask>=3.0
+prometheus-client>=0.20
+werkzeug>=3.0
+gunicorn>=21.0

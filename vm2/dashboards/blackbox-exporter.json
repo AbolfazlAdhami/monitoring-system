@@ -1,0 +1,96 @@
+{
+  "id": null,
+  "title": "Blackbox Exporter - Ping & HTTP Probe",
+  "tags": ["blackbox", "prober"],
+  "timezone": "browser",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "10s",
+  "templating": {
+    "list": [
+      {
+        "type": "query",
+        "name": "instance",
+        "datasource": "Prometheus",
+        "query": "label_values(probe_success, instance)",
+        "includeAll": true,
+        "multi": false,
+        "refresh": 1,
+        "label": "Instance"
+      },
+      {
+        "type": "query",
+        "name": "module",
+        "datasource": "Prometheus",
+        "query": "label_values(probe_success, module)",
+        "includeAll": true,
+        "multi": false,
+        "refresh": 1,
+        "label": "Module"
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Probe Success (up/down)",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "probe_success",
+          "instant": true,
+          "refId": "A",
+          "legendFormat": "{{ instance }} [{{ module }}]"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {"type": "value", "value": 0, "text": "DOWN"},
+            {"type": "value", "value": 1, "text": "UP"}
+          ]
+        }
+      },
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 5}
+    },
+    {
+      "type": "graph",
+      "title": "Probe Success Over Time",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "probe_success",
+          "refId": "A",
+          "legendFormat": "{{ instance }} [{{ module }}]"
+        }
+      ],
+      "gridPos": {"x": 6, "y": 0, "w": 12, "h": 7}
+    },
+    {
+      "type": "graph",
+      "title": "HTTP Probe Duration (seconds)",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "probe_duration_seconds{module=\"http_2xx\"}",
+          "refId": "A",
+          "legendFormat": "{{ instance }}"
+        }
+      ],
+      "gridPos": {"x": 0, "y": 7, "w": 12, "h": 7}
+    },
+    {
+      "type": "graph",
+      "title": "ICMP Probe Duration (seconds)",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "probe_duration_seconds{module=\"icmp\"}",
+          "refId": "A",
+          "legendFormat": "{{ instance }}"
+        }
+      ],
+      "gridPos": {"x": 12, "y": 7, "w": 12, "h": 7}
+    }
+  ]
+}

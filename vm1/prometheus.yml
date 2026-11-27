@@ -1,0 +1,81 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    monitor: 'vm1-monitor'
+
+# Alertmanager lives on the same VM (VM1)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - 'localhost:9093'
+
+# Prometheus alert rule files
+rule_files:
+  - '/etc/prometheus/alert_rules.yml'
+
+scrape_configs:
+  # ---------------------------------------------------------------
+  # 1. Prometheus itself
+  # ---------------------------------------------------------------
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # ---------------------------------------------------------------
+  # 2. All node-exporters (VM1, VM2, VM3)
+  # ---------------------------------------------------------------
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets:
+          - 'VM1:9100'
+          - 'VM2:9100'
+          - 'VM3:9100'
+
+  # ---------------------------------------------------------------
+  # 3. Flask app /metrics endpoint (VM3)  [Task 7]
+  # ---------------------------------------------------------------
+  - job_name: 'flask-app'
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+          - 'VM3:5000'
+
+  # ---------------------------------------------------------------
+  # 4. Blackbox exporter - ICMP ping of all VMs
+  # ---------------------------------------------------------------
+  - job_name: 'blackbox-icmp'
+    metrics_path: /probe
+    params:
+      module: ['icmp']
+    static_configs:
+      - targets:
+          - 'VM1'
+          - 'VM2'
+          - 'VM3'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: 'VM1:9115'   # blackbox-exporter on VM1
+
+  # ---------------------------------------------------------------
+  # 5. Blackbox exporter - HTTP GET on Flask /health
+  # ---------------------------------------------------------------
+  - job_name: 'blackbox-http'
+    metrics_path: /probe
+    params:
+      module: ['http_2xx']
+    static_configs:
+      - targets:
+          - 'http://VM3:5000/health'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: 'VM1:9115'
