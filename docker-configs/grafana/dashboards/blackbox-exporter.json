@@ -1,11 +1,11 @@
 {
   "id": null,
   "title": "Blackbox Exporter - Ping & HTTP Probe",
-  "tags": ["blackbox", "prober"],
+  "tags": ["blackbox", "prober", "network"],
   "timezone": "browser",
   "schemaVersion": 38,
-  "version": 1,
-  "refresh": "10s",
+  "version": 2,
+  "refresh": "5s",
   "templating": {
     "list": [
       {
@@ -15,7 +15,6 @@
         "query": "label_values(probe_success, instance)",
         "includeAll": true,
         "multi": false,
-        "refresh": 1,
         "label": "Instance"
       },
       {
@@ -25,7 +24,6 @@
         "query": "label_values(probe_success, module)",
         "includeAll": true,
         "multi": false,
-        "refresh": 1,
         "label": "Module"
       }
     ]
@@ -33,28 +31,64 @@
   "panels": [
     {
       "type": "stat",
-      "title": "Probe Success (up/down)",
+      "title": "Probe Success (ICMP)",
       "datasource": "Prometheus",
       "targets": [
         {
-          "expr": "probe_success",
+          "expr": "probe_success{module=\"icmp\"}",
           "instant": true,
           "refId": "A",
-          "legendFormat": "{{ instance }} [{{ module }}]"
+          "legendFormat": "{{ instance }}"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "mappings": [
-            {"type": "value", "value": 0, "text": "DOWN"},
-            {"type": "value", "value": 1, "text": "UP"}
-          ]
+            { "type": "value", "value": 0, "text": "DOWN", "color": "red" },
+            { "type": "value", "value": 1, "text": "UP", "color": "green" }
+          ],
+          "color": {
+            "mode": "thresholds",
+            "thresholds": [
+              { "color": "red", "value": 0 },
+              { "color": "green", "value": 1 }
+            ]
+          }
         }
       },
-      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 5}
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 }
     },
     {
-      "type": "graph",
+      "type": "stat",
+      "title": "Probe Success (HTTP /health)",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "probe_success{module=\"http_2xx\"}",
+          "instant": true,
+          "refId": "A",
+          "legendFormat": "{{ instance }}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            { "type": "value", "value": 0, "text": "DOWN", "color": "red" },
+            { "type": "value", "value": 1, "text": "UP", "color": "green" }
+          ],
+          "color": {
+            "mode": "thresholds",
+            "thresholds": [
+              { "color": "red", "value": 0 },
+              { "color": "green", "value": 1 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 }
+    },
+    {
+      "type": "timeseries",
       "title": "Probe Success Over Time",
       "datasource": "Prometheus",
       "targets": [
@@ -64,10 +98,15 @@
           "legendFormat": "{{ instance }} [{{ module }}]"
         }
       ],
-      "gridPos": {"x": 6, "y": 0, "w": 12, "h": 7}
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" }
+        }
+      },
+      "gridPos": { "x": 8, "y": 0, "w": 16, "h": 7 }
     },
     {
-      "type": "graph",
+      "type": "timeseries",
       "title": "HTTP Probe Duration (seconds)",
       "datasource": "Prometheus",
       "targets": [
@@ -77,10 +116,16 @@
           "legendFormat": "{{ instance }}"
         }
       ],
-      "gridPos": {"x": 0, "y": 7, "w": 12, "h": 7}
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": { "mode": "palette-classic" }
+        }
+      },
+      "gridPos": { "x": 0, "y": 7, "w": 12, "h": 7 }
     },
     {
-      "type": "graph",
+      "type": "timeseries",
       "title": "ICMP Probe Duration (seconds)",
       "datasource": "Prometheus",
       "targets": [
@@ -90,7 +135,69 @@
           "legendFormat": "{{ instance }}"
         }
       ],
-      "gridPos": {"x": 12, "y": 7, "w": 12, "h": 7}
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": { "mode": "palette-classic" }
+        }
+      },
+      "gridPos": { "x": 12, "y": 7, "w": 12, "h": 7 }
+    },
+    {
+      "type": "gauge",
+      "title": "Current HTTP Latency",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "probe_duration_seconds{module=\"http_2xx\"}",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "max": 5,
+          "color": {
+            "mode": "thresholds",
+            "thresholds": [
+              { "color": "green", "value": 0 },
+              { "color": "yellow", "value": 1 },
+              { "color": "red", "value": 2 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "x": 0, "y": 14, "w": 6, "h": 5 }
+    },
+    {
+      "type": "gauge",
+      "title": "Current ICMP Latency",
+      "datasource": "Prometheus",
+      "targets": [
+        {
+          "expr": "probe_duration_seconds{module=\"icmp\"}",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "max": 2,
+          "color": {
+            "mode": "thresholds",
+            "thresholds": [
+              { "color": "green", "value": 0 },
+              { "color": "yellow", "value": 0.5 },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        }
+      },
+      "gridPos": { "x": 6, "y": 14, "w": 6, "h": 5 }
     }
   ]
 }
