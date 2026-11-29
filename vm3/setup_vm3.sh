@@ -5,6 +5,8 @@
 #
 set -euo pipefail
 
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
 VM1_IP="${VM1_IP:-REPLACE_WITH_VM1_IP}"   # Prometheus / blackbox host
 FLASK_PORT=5000
 
@@ -18,17 +20,17 @@ id -u flaskuser >/dev/null 2>&1 || useradd -r -s /usr/bin/nologin flaskuser
 
 echo "==> [VM3] Installing Python dependencies..."
 python3 -m pip install --upgrade pip
-python3 -m pip install -r /vagrant/vm3/requirements.txt 2>/dev/null \
+python3 -m pip install -r ${REPO_DIR}/vm3/requirements.txt 2>/dev/null \
     || python3 -m pip install flask prometheus-client werkzeug gunicorn
 
 echo "==> [VM3] Deploying Flask app..."
 mkdir -p /opt/flask_monitor /var/log/flask_monitor
-cp /vagrant/vm3/app.py /opt/flask_monitor/app.py
-cp /vagrant/vm3/requirements.txt /opt/flask_monitor/requirements.txt
+cp ${REPO_DIR}/vm3/app.py /opt/flask_monitor/app.py
+cp ${REPO_DIR}/vm3/requirements.txt /opt/flask_monitor/requirements.txt
 chown -R flaskuser:flaskuser /opt/flask_monitor /var/log/flask_monitor
 
 echo "==> [VM3] Installing systemd service..."
-cp /vagrant/vm3/flask.service /etc/systemd/system/flask.service
+cp ${REPO_DIR}/vm3/flask.service /etc/systemd/system/flask.service
 systemctl daemon-reload
 systemctl enable --now flask
 systemctl status flask --no-pager || true

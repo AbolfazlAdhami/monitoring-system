@@ -28,7 +28,7 @@ docker compose up -d --build
 |---------|-----|-------------|
 | Prometheus | `http://localhost:9090` | — |
 | Alertmanager | `http://localhost:9093` | — |
-| Grafana | `http://localhost:3000` | `abolfazl` / `abollfazl123` |
+| Grafana | `http://localhost:3001` | `abolfazl` / `abollfazl123` |
 | Flask `/health` | `http://localhost:5000/health` | — |
 | Flask `/metrics` | `http://localhost:5000/metrics` | `abolfazl` / `abollfazl123` |
 | Flask `/webhook` | `http://localhost:5000/webhook` | POST JSON |
@@ -67,12 +67,11 @@ docker compose down
 
 ## 🖥️ Option 2: Deploy on 3 Ubuntu VMs (production)
 
-Replace `REPLACE_WITH_VMx_IP` in every `setup_vmX.sh` and config file before deploying.
+Copy the full repository to each VM (or mount it at the same path), then run the matching script from the repository root. Set the `VM1_IP`, `VM2_IP`, and `VM3_IP` environment variables for the VM addresses before running the scripts.
 
 ### VM1 — Prometheus + Alertmanager
 ```bash
-chmod +x setup_vm1.sh
-sudo ./setup_vm1.sh
+sudo ./vm1/setup_vm1.sh
 ```
 Services:
 - Prometheus: `:9090` (retention 1 week via `--storage.tsdb.retention.time=168h`)
@@ -82,8 +81,7 @@ Services:
 
 ### VM2 — Grafana
 ```bash
-chmod +x setup_vm2.sh
-sudo ./setup_vm2.sh
+sudo ./vm2/setup_vm2.sh
 ```
 - Grafana: `:3000` (admin / admin)
 - Provisioning files auto-deployed:
@@ -93,8 +91,7 @@ sudo ./setup_vm2.sh
 
 ### VM3 — Flask Webhook Receiver
 ```bash
-chmod +x setup_vm3.sh
-sudo ./setup_vm3.sh
+sudo ./vm3/setup_vm3.sh
 ```
 - Flask app: `:5000` (run via gunicorn/systemd)
 - node-exporter: `:9100`
@@ -110,7 +107,7 @@ curl -u monitor:changeme http://<VM3_IP>:5000/metrics
 ## 🔑 Credentials used in this project
 
 - **Flask `/metrics` Basic Auth**: `abolfazl` / `abollfazl123` (set via `METRICS_USER` / `METRICS_PASS`)
-- **Grafana admin**: `abolfazl` / `abollfazl123`
+- **Grafana Docker admin**: `abolfazl` / `abollfazl123`; the VM package uses its default `admin` / `admin` on first login.
 
 ---
 

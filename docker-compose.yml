@@ -93,6 +93,7 @@ services:
       - METRICS_PASS=abollfazl123
       - ALERTS_FILE=/var/log/flask_monitor/alerts.log
     volumes:
+      - ./vm3/app.py:/app/app.py:ro
       - flask-logs:/var/log/flask_monitor
     restart: unless-stopped
     networks:

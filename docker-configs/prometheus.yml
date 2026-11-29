@@ -40,6 +40,10 @@ scrape_configs:
     static_configs:
       - targets: ['flask:5000']
 
+  - job_name: 'blackbox-exporter'
+    static_configs:
+      - targets: ['blackbox-exporter:9115']
+
   # ---------------------------------------------------------------
   # 4. Blackbox - ICMP ping of targets
   # ---------------------------------------------------------------
@@ -56,6 +60,8 @@ scrape_configs:
         target_label: __param_target
       - source_labels: [__param_target]
         target_label: instance
+      - source_labels: [__param_module]
+        target_label: module
       - target_label: __address__
         replacement: 'blackbox-exporter:9115'
 
@@ -74,5 +80,7 @@ scrape_configs:
         target_label: __param_target
       - source_labels: [__param_target]
         target_label: instance
+      - source_labels: [__param_module]
+        target_label: module
       - target_label: __address__
         replacement: 'blackbox-exporter:9115'

@@ -56,7 +56,7 @@ groups:
 
       # ---- Load ----
       - alert: HighLoadAverage
-        expr: node_load1 / node_cpu_seconds_total > 4
+        expr: node_load1 / count by (instance) (node_cpu_seconds_total{mode="idle"}) > 4
         for: 5m
         labels:
           severity: warning

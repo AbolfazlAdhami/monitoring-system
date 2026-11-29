@@ -5,6 +5,8 @@
 #
 set -euo pipefail
 
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
 VM1_IP="${VM1_IP:-REPLACE_WITH_VM1_IP}"
 VM2_IP="${VM2_IP:-REPLACE_WITH_VM2_IP}"
 VM3_IP="${VM3_IP:-REPLACE_WITH_VM3_IP}"
@@ -29,8 +31,8 @@ cp prometheus-${PROM_VER}.linux-amd64/promtool /usr/local/bin/
 chown prometheus:prometheus /usr/local/bin/prometheus /usr/local/bin/promtool
 
 mkdir -p /etc/prometheus /var/lib/prometheus
-cp /vagrant/vm1/prometheus.yml /etc/prometheus/prometheus.yml
-cp /vagrant/vm1/alert_rules.yml /etc/prometheus/alert_rules.yml
+cp ${REPO_DIR}/vm1/prometheus.yml /etc/prometheus/prometheus.yml
+cp ${REPO_DIR}/vm1/alert_rules.yml /etc/prometheus/alert_rules.yml
 # Substitute real IPs into configs
 sed -i "s/VM1/${VM1_IP}/g; s/VM2/${VM2_IP}/g; s/VM3/${VM3_IP}/g" /etc/prometheus/prometheus.yml
 chown -R prometheus:prometheus /etc/prometheus /var/lib/prometheus
@@ -70,7 +72,7 @@ cp alertmanager-${AM_VER}.linux-amd64/amtool /usr/local/bin/
 chown alertmanager:alertmanager /usr/local/bin/alertmanager /usr/local/bin/amtool
 
 mkdir -p /etc/alertmanager /var/lib/alertmanager
-cp /vagrant/vm1/alertmanager.yml /etc/alertmanager/alertmanager.yml
+cp ${REPO_DIR}/vm1/alertmanager.yml /etc/alertmanager/alertmanager.yml
 sed -i "s/VM3/${VM3_IP}/g" /etc/alertmanager/alertmanager.yml
 chown -R alertmanager:alertmanager /etc/alertmanager /var/lib/alertmanager
 
@@ -130,7 +132,7 @@ cp blackbox_exporter-${BB_VER}.linux-amd64/blackbox_exporter /usr/local/bin/
 chown blackbox_exporter:blackbox_exporter /usr/local/bin/blackbox_exporter
 
 mkdir -p /etc/blackbox_exporter
-cp /vagrant/vm1/blackbox.yml /etc/blackbox_exporter/blackbox.yml
+cp ${REPO_DIR}/vm1/blackbox.yml /etc/blackbox_exporter/blackbox.yml
 sed -i "s/VM3/${VM3_IP}/g" /etc/blackbox_exporter/blackbox.yml
 chown blackbox_exporter:blackbox_exporter /etc/blackbox_exporter/blackbox.yml
 

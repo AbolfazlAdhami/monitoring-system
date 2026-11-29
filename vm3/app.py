@@ -51,6 +51,13 @@ alerts_warning_total = Counter(
     "Total warning alerts received",
 )
 
+# Export zero-valued time series before the first Alertmanager delivery so the
+# Flask dashboard can show its counters immediately after deployment.
+for _severity in ("critical", "warning", "unknown"):
+    alerts_total.labels(severity=_severity).inc(0)
+alerts_critical_total.inc(0)
+alerts_warning_total.inc(0)
+
 alerts_lock = threading.Lock()
 
 

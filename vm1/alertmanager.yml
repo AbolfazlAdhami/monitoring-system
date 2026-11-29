@@ -1,6 +1,5 @@
 global:
-  smtp_smtp_host: 'smtp.example.com'
-  smtp_smtp_port: 587
+  smtp_smarthost: 'smtp.example.com:587'
   smtp_from: 'alertmanager@example.com'
   smtp_auth_username: 'alertmanager'
   smtp_auth_password: 'CHANGE_ME'

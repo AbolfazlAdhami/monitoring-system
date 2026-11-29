@@ -38,9 +38,16 @@ scrape_configs:
   # ---------------------------------------------------------------
   - job_name: 'flask-app'
     metrics_path: /metrics
+    basic_auth:
+      username: monitor
+      password: changeme
     static_configs:
       - targets:
           - 'VM3:5000'
+
+  - job_name: 'blackbox-exporter'
+    static_configs:
+      - targets: ['VM1:9115']
 
   # ---------------------------------------------------------------
   # 4. Blackbox exporter - ICMP ping of all VMs
@@ -59,6 +66,8 @@ scrape_configs:
         target_label: __param_target
       - source_labels: [__param_target]
         target_label: instance
+      - source_labels: [__param_module]
+        target_label: module
       - target_label: __address__
         replacement: 'VM1:9115'   # blackbox-exporter on VM1
 
@@ -77,5 +86,7 @@ scrape_configs:
         target_label: __param_target
       - source_labels: [__param_target]
         target_label: instance
+      - source_labels: [__param_module]
+        target_label: module
       - target_label: __address__
         replacement: 'VM1:9115'

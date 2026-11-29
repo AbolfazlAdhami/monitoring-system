@@ -5,6 +5,8 @@
 #
 set -euo pipefail
 
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
 VM1_IP="${VM1_IP:-REPLACE_WITH_VM1_IP}"
 
 echo "==> [VM2] Installing Grafana..."
@@ -26,12 +28,12 @@ ufw allow 3000/tcp || true
 
 echo "==> [VM2] Deploying Grafana provisioning (datasource + dashboards)..."
 mkdir -p /etc/grafana/provisioning/datasources /etc/grafana/provisioning/dashboards
-cp /vagrant/vm2/provisioning/datasources/prometheus.yml /etc/grafana/provisioning/datasources/prometheus.yml
-cp /vagrant/vm2/provisioning/dashboards/dashboard.yml /etc/grafana/provisioning/dashboards/dashboard.yml
+cp ${REPO_DIR}/vm2/provisioning/datasources/prometheus.yml /etc/grafana/provisioning/datasources/prometheus.yml
+cp ${REPO_DIR}/vm2/provisioning/dashboards/dashboard.yml /etc/grafana/provisioning/dashboards/dashboard.yml
 sed -i "s/VM1/${VM1_IP}/g" /etc/grafana/provisioning/datasources/prometheus.yml
 
 mkdir -p /var/lib/grafana/dashboards
-cp /vagrant/vm2/dashboards/*.json /var/lib/grafana/dashboards/
+cp ${REPO_DIR}/vm2/dashboards/*.json /var/lib/grafana/dashboards/
 chown -R grafana:grafana /etc/grafana /var/lib/grafana
 
 echo "==> [VM2] Restarting Grafana to apply provisioning..."

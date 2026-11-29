@@ -78,11 +78,11 @@
     },
     {
       "type": "stat",
-      "title": "Disk Usage % (root)",
+      "title": "Disk Usage % (highest filesystem)",
       "datasource": "Prometheus",
       "targets": [
         {
-          "expr": "(1 - (node_filesystem_avail_bytes{mountpoint=\"/\"} / node_filesystem_size_bytes{mountpoint=\"/\"})) * 100",
+          "expr": "max by (instance) ((1 - (node_filesystem_avail_bytes{fstype!~\"tmpfs|overlay|squashfs|proc|sysfs\"} / node_filesystem_size_bytes{fstype!~\"tmpfs|overlay|squashfs|proc|sysfs\"})) * 100)",
           "refId": "A",
           "legendFormat": "{{ instance }}"
         }
